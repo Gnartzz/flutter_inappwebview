@@ -20,6 +20,7 @@ namespace flutter_inappwebview_plugin
     : plugin(plugin),
     ChannelDelegate(plugin->registrar->messenger(), InAppWebViewManager::METHOD_CHANNEL_NAME)
   {
+    ++manager_count_;
     if (!rohelper_) {
       rohelper_ = std::make_unique<rx::RoHelper>(RO_INIT_SINGLETHREADED);
 
@@ -243,5 +244,17 @@ namespace flutter_inappwebview_plugin
     windowWebViews.clear();
     UnregisterClass(windowClass_.lpszClassName, nullptr);
     plugin = nullptr;
+    // Letzter Manager im Prozess: die statischen WinRT/DComp-Singletons JETZT
+    // freigeben (Engine-Shutdown laeuft im WM_DESTROY, STA + CoreMessaging
+    // leben noch). Blieben sie bis zu den CRT-atexit-Destruktoren liegen, ist
+    // die COM-Infrastruktur weg -> RoFailFastWithErrorContext e0464645 in
+    // dcomp!Compositor::CleanupSession (Absturz bei jedem App-Ende).
+    if (--manager_count_ == 0) {
+      compositor_ = nullptr;              // vor graphics_context_ (stammt daraus)
+      graphics_context_ = nullptr;
+      dispatcher_queue_controller_ = nullptr;
+      rohelper_ = nullptr;
+      valid_ = false;
+    }
   }
 }

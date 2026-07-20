@@ -59,6 +59,11 @@ namespace flutter_inappwebview_plugin
     inline static winrt::com_ptr<ABI::Windows::UI::Composition::ICompositor> compositor_ = nullptr;
     WNDCLASS windowClass_ = {};
     inline static bool valid_ = false;
+    // Anzahl lebender Manager im Prozess (mehrere Flutter-Engines teilen sich
+    // die statischen WinRT/DComp-Singletons oben). Der letzte Manager gibt sie
+    // im Destruktor frei — sonst sterben sie erst in den CRT-atexit-
+    // Destruktoren, wenn COM/CoreMessaging weg ist -> FailFast e0464645.
+    inline static int manager_count_ = 0;
   };
 }
 #endif //FLUTTER_INAPPWEBVIEW_PLUGIN_IN_APP_WEBVIEW_MANAGER_H_
