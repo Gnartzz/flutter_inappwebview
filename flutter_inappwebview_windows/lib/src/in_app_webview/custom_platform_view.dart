@@ -414,8 +414,18 @@ class _CustomPlatformViewState extends State<CustomPlatformView> {
     final box = _key.currentContext?.findRenderObject() as RenderBox?;
     if (box != null) {
       await _controller.ready;
-      unawaited(_controller._setSize(
-          box.size, widget.scaleFactor ?? window.devicePixelRatio));
+      // HoneyCord (11.09.2026): the surface must be rendered at the size the
+      // texture is PAINTED at, not the size the widget is laid out at. An app
+      // that zooms its whole tree with Transform.scale (and publishes the zoom
+      // through MediaQuery.devicePixelRatio, as HoneyCord's UI scale does)
+      // painted a texture rendered at layout size stretched by the zoom —
+      // blurry, blocky text at every UI scale other than 100 %. Measured on
+      // a 100 % display with UI scale 130 %. The window's own ratio stays the
+      // fallback where no MediaQuery overrides it.
+      final skala = widget.scaleFactor ??
+          MediaQuery.maybeDevicePixelRatioOf(context) ??
+          window.devicePixelRatio;
+      unawaited(_controller._setSize(box.size, skala));
     }
   }
 

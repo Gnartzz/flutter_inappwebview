@@ -1642,7 +1642,11 @@ namespace flutter_inappwebview_plugin
     }
 
     if (x >= 0 && y >= 0) {
-      scaleFactor_ = scale_factor;
+      // HoneyCord (11.09.2026): do NOT overwrite scaleFactor_ here. The position
+      // arrives in global logical coordinates times the window's ratio, while
+      // the surface (and the pointer mapping below) use the ratio the texture
+      // is painted at — with an app-level zoom these differ. Only
+      // setSurfaceSize owns scaleFactor_.
       auto scaled_x = static_cast<int>(x * scale_factor);
       auto scaled_y = static_cast<int>(y * scale_factor);
 
