@@ -241,7 +241,16 @@ class CustomPlatformView extends StatefulWidget {
   final double? scaleFactor;
 
   /// The [FilterQuality] used for scaling the texture's contents.
-  /// Defaults to [FilterQuality.none] as this renders in native resolution
+  ///
+  /// HoneyCord (12.09.2026): the default is now [FilterQuality.low]. The C++
+  /// side truncates the surface size to whole pixels
+  /// (`static_cast<size_t>(width)` in custom_platform_view.cc), while Flutter
+  /// paints the texture into the exact, often fractional widget rect. With
+  /// [FilterQuality.none] that tiny mismatch is resolved nearest-neighbour:
+  /// single pixel columns are dropped or doubled, which reads as blocky,
+  /// smeared text. Bilinear filtering costs nothing when the sizes match and
+  /// degrades gracefully when they do not.
+  /// Was [FilterQuality.none], which renders in native resolution
   /// unless specifying a [scaleFactor].
   final FilterQuality filterQuality;
 
@@ -253,7 +262,7 @@ class CustomPlatformView extends StatefulWidget {
       {this.creationParams,
       this.onPlatformViewCreated,
       this.scaleFactor,
-      this.filterQuality = FilterQuality.none});
+      this.filterQuality = FilterQuality.low});
 
   @override
   _CustomPlatformViewState createState() => _CustomPlatformViewState();
@@ -425,7 +434,13 @@ class _CustomPlatformViewState extends State<CustomPlatformView> {
       final skala = widget.scaleFactor ??
           MediaQuery.maybeDevicePixelRatioOf(context) ??
           window.devicePixelRatio;
-      unawaited(_controller._setSize(box.size, skala));
+      // Round the logical size UP to whole device pixels before handing it over:
+      // the native side truncates, so a fractional widget width (a themed frame,
+      // a flex split, a fractional ratio) would render a texture one pixel too
+      // small and then stretch it over the full rect.
+      final breite = (box.size.width * skala).ceilToDouble() / skala;
+      final hoehe = (box.size.height * skala).ceilToDouble() / skala;
+      unawaited(_controller._setSize(Size(breite, hoehe), skala));
     }
   }
 
