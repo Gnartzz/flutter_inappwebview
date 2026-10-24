@@ -2151,6 +2151,11 @@ public class InAppWebView: WKWebView, WKUIDelegate,
             if let welt = settings?.javaScriptHandlerContentWorld, !welt.isEmpty {
                 if #available(macOS 11.0, *) {
                     if message.world.name != welt { return }
+                    // Nur aus DIESER WebView und ihrem Hauptframe: Popups teilen den
+                    // UserContentController (und damit diesen Handler), in ihrer eigenen
+                    // Welt fehlt aber `_windowId` — ohne die Prüfung kämen ihre Aufrufe
+                    // hier als Aufrufe des Öffners an.
+                    if message.webView !== self || !message.frameInfo.isMainFrame { return }
                 } else {
                     return
                 }
