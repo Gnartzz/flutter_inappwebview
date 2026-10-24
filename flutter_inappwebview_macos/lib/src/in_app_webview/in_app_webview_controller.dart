@@ -2649,6 +2649,15 @@ class MacOSInAppWebViewController extends PlatformInAppWebViewController
   }
 
   @override
+  Future<bool> removeWebsiteDataStore({required String id}) async {
+    Map<String, dynamic> args = <String, dynamic>{};
+    args.putIfAbsent('id', () => id);
+    return await _staticChannel.invokeMethod<bool>(
+            'removeWebsiteDataStore', args) ??
+        false;
+  }
+
+  @override
   Future<String> get tRexRunnerHtml async => await rootBundle.loadString(
       'packages/flutter_inappwebview/assets/t_rex_runner/t-rex.html');
 

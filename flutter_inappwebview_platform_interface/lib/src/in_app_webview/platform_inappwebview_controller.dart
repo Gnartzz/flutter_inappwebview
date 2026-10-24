@@ -2335,6 +2335,21 @@ abstract class PlatformInAppWebViewController extends PlatformInterface
         'clearAllCache is not implemented on the current platform');
   }
 
+  ///{@template flutter_inappwebview_platform_interface.PlatformInAppWebViewController.removeWebsiteDataStore}
+  ///Removes a persistent website data store created with
+  ///[InAppWebViewSettings.websiteDataStoreId] (`WKWebsiteDataStore.remove(forIdentifier:)`).
+  ///A store that does not exist counts as removed (`true`); a store that is still in use
+  ///by a WebView cannot be removed (`false`).
+  ///
+  ///**Officially Supported Platforms/Implementations**:
+  ///- iOS 17.0+
+  ///- MacOS 14.0+
+  ///{@endtemplate}
+  Future<bool> removeWebsiteDataStore({required String id}) {
+    throw UnimplementedError(
+        'removeWebsiteDataStore is not implemented on the current platform');
+  }
+
   ///{@template flutter_inappwebview_platform_interface.PlatformInAppWebViewController.tRexRunnerHtml}
   ///Gets the html (with javascript) of the Chromium's t-rex runner game. Used in combination with [tRexRunnerCss].
   ///

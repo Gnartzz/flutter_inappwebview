@@ -30,6 +30,12 @@ public class InAppWebViewSettings: ISettings<InAppWebView> {
     var interceptOnlyAsyncAjaxRequests = true
     var useShouldInterceptFetchRequest = false
     var incognito = false
+    // HoneyCord: eigener, dauerhafter WKWebsiteDataStore(forIdentifier:) je Kennung
+    // (macOS 14 / iOS 17), darunter nonPersistent. nil = Standardverhalten.
+    var websiteDataStoreId: String? = nil
+    // HoneyCord: callHandler-Aufrufe nur aus dieser Content World annehmen
+    // (macOS 11 / iOS 14; darunter werden dann alle verworfen). nil = alle Welten.
+    var javaScriptHandlerContentWorld: String? = nil
     var cacheEnabled = true
     var transparentBackground = false
     var disableVerticalScroll = false

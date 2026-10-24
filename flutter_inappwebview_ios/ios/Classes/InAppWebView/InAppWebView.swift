@@ -617,6 +617,16 @@ public class InAppWebView: WKWebView, UIScrollViewDelegate, WKUIDelegate,
                 } else if settings.cacheEnabled {
                     configuration.websiteDataStore = WKWebsiteDataStore.default()
                 }
+                // HoneyCord: getrennter, dauerhafter Speicher je Kennung. Ohne die
+                // API (vor iOS 17) oder bei ungültiger Kennung bleibt er flüchtig —
+                // nie der geteilte Standardspeicher.
+                if let dataStoreId = settings.websiteDataStoreId, !dataStoreId.isEmpty {
+                    if #available(iOS 17.0, *), let uuid = UUID(uuidString: dataStoreId) {
+                        configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: uuid)
+                    } else {
+                        configuration.websiteDataStore = WKWebsiteDataStore.nonPersistent()
+                    }
+                }
                 if !settings.applicationNameForUserAgent.isEmpty {
                     if let applicationNameForUserAgent = configuration.applicationNameForUserAgent {
                         configuration.applicationNameForUserAgent = applicationNameForUserAgent + " " + settings.applicationNameForUserAgent
@@ -650,7 +660,7 @@ public class InAppWebView: WKWebView, UIScrollViewDelegate, WKUIDelegate,
                     // Set Cookies in iOS 11 and above, initialize websiteDataStore before setting cookies
                     // See also https://forums.developer.apple.com/thread/97194
                     // check if websiteDataStore has not been initialized before
-                    if(!settings.incognito && !settings.cacheEnabled) {
+                    if(!settings.incognito && !settings.cacheEnabled && settings.websiteDataStoreId == nil) {
                         configuration.websiteDataStore = WKWebsiteDataStore.nonPersistent()
                     }
                     for cookie in HTTPCookieStorage.shared.cookies ?? [] {
@@ -2831,6 +2841,20 @@ public class InAppWebView: WKWebView, UIScrollViewDelegate, WKUIDelegate,
             }
             webView.channelDelegate?.onConsoleMessage(message: consoleMessage, messageLevel: messageLevel)
         } else if message.name == "callHandler", let handlerName = body["handlerName"] as? String {
+            // HoneyCord: ist eine Content World vorgeschrieben, zählt nur sie —
+            // die Seitenwelt (und jede andere) kommt nicht durch. Ohne die API
+            // (iOS < 14.0) wird dann alles verworfen (fail closed).
+            if let welt = settings?.javaScriptHandlerContentWorld, !welt.isEmpty {
+                if #available(iOS 14.0, *) {
+                    if message.world.name != welt { return }
+                } else {
+                    return
+                }
+            }
+            // Welt des Aufrufers festhalten — der Fehler-Rückruf unten nennt
+            // seinen String-Parameter ebenfalls `message`.
+            var callerWorld: Any? = nil
+            if #available(iOS 14.0, *) { callerWorld = message.world }
             if handlerName == "onPrintRequest" {
                 let settings = PrintJobSettings()
                 settings.handledByClient = true
@@ -2869,23 +2893,34 @@ public class InAppWebView: WKWebView, UIScrollViewDelegate, WKUIDelegate,
                     json = r
                 }
                 
-                self?.evaluateJavaScript("""
+                let js = """
 if(window.\(JAVASCRIPT_BRIDGE_NAME)[\(_callHandlerID)] != null) {
     window.\(JAVASCRIPT_BRIDGE_NAME)[\(_callHandlerID)].resolve(\(json));
     delete window.\(JAVASCRIPT_BRIDGE_NAME)[\(_callHandlerID)];
 }
-""", completionHandler: nil)
+"""
+                // HoneyCord: in der Welt des Aufrufers auflösen (Seitenwelt wie bisher).
+                if #available(iOS 14.0, *), let world = callerWorld as? WKContentWorld {
+                    self?.evaluateJavaScript(js, frame: nil, contentWorld: world, completionHandler: nil)
+                } else {
+                    self?.evaluateJavaScript(js, completionHandler: nil)
+                }
             }
             callback.error = { [weak self] (code: String, message: String?, details: Any?) in
                 let errorMessage = code + (message != nil ? ", " + (message ?? "") : "")
                 print(errorMessage)
                 
-                self?.evaluateJavaScript("""
+                let js = """
 if(window.\(JAVASCRIPT_BRIDGE_NAME)[\(_callHandlerID)] != null) {
     window.\(JAVASCRIPT_BRIDGE_NAME)[\(_callHandlerID)].reject(new Error('\(errorMessage.replacingOccurrences(of: "\'", with: "\\'"))'));
     delete window.\(JAVASCRIPT_BRIDGE_NAME)[\(_callHandlerID)];
 }
-""", completionHandler: nil)
+"""
+                if #available(iOS 14.0, *), let world = callerWorld as? WKContentWorld {
+                    self?.evaluateJavaScript(js, frame: nil, contentWorld: world, completionHandler: nil)
+                } else {
+                    self?.evaluateJavaScript(js, completionHandler: nil)
+                }
             }
             
             if let channelDelegate = webView.channelDelegate {

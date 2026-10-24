@@ -1159,6 +1159,29 @@ as it can cause framerate drops on animations in Android 9 and lower (see [Hybri
   ])
   bool? sharedCookiesEnabled;
 
+  ///Identifier (UUID string) of a persistent, isolated website data store
+  ///(`WKWebsiteDataStore(forIdentifier:)`). Cookies, local storage and caches of this
+  ///WebView live only in that store, separated from the default store and from every
+  ///other identifier. Below iOS 17 / macOS 14 (or with an invalid UUID) the WebView falls
+  ///back to a non-persistent store — never to the shared default store.
+  ///Remove a store with [PlatformInAppWebViewController.removeWebsiteDataStore].
+  ///The default value is `null` (unchanged behaviour).
+  @SupportedPlatforms(platforms: [
+    IOSPlatform(available: "17.0"),
+    MacOSPlatform(available: "14.0")
+  ])
+  String? websiteDataStoreId;
+
+  ///If set, JavaScript handler calls (`window.flutter_inappwebview.callHandler`) are
+  ///accepted only from the [ContentWorld] with this name; calls from the page world or any
+  ///other world are dropped. Below iOS 14 / macOS 11 all calls are dropped.
+  ///The default value is `null` (calls from every world are accepted).
+  @SupportedPlatforms(platforms: [
+    IOSPlatform(available: "14.0"),
+    MacOSPlatform(available: "11.0")
+  ])
+  String? javaScriptHandlerContentWorld;
+
   ///Configures whether the scroll indicator insets are automatically adjusted by the system.
   ///The default value is `false`.
   @SupportedPlatforms(platforms: [
@@ -1760,6 +1783,8 @@ as it can cause framerate drops on animations in Android 9 and lower (see [Hybri
     this.selectionGranularity = SelectionGranularity_.DYNAMIC,
     this.dataDetectorTypes = const [DataDetectorTypes_.NONE],
     this.sharedCookiesEnabled = false,
+    this.websiteDataStoreId,
+    this.javaScriptHandlerContentWorld,
     this.automaticallyAdjustsScrollIndicatorInsets = false,
     this.accessibilityIgnoresInvertColors = false,
     this.decelerationRate = ScrollViewDecelerationRate_.NORMAL,

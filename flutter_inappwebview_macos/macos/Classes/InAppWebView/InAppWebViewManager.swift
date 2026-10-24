@@ -51,6 +51,24 @@ public class InAppWebViewManager: ChannelDelegate {
                 clearAllCache(includeDiskFiles: includeDiskFiles, completionHandler: {
                     result(true)
                 })
+            case "removeWebsiteDataStore":
+                // HoneyCord: einen Speicher aus WKWebsiteDataStore(forIdentifier:)
+                // löschen. Einen, den es nicht (mehr) gibt, gilt als gelöscht; einen,
+                // der gerade benutzt wird, lehnt WebKit ab → false.
+                let id = arguments!["id"] as! String
+                if #available(macOS 14.0, *), let uuid = UUID(uuidString: id) {
+                    WKWebsiteDataStore.fetchAllDataStoreIdentifiers { ids in
+                        if !ids.contains(uuid) {
+                            result(true)
+                            return
+                        }
+                        WKWebsiteDataStore.remove(forIdentifier: uuid) { error in
+                            result(error == nil)
+                        }
+                    }
+                } else {
+                    result(false)
+                }
             default:
                 result(FlutterMethodNotImplemented)
                 break
